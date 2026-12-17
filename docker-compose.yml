@@ -9,6 +9,8 @@ services:
       POSTGRES_DB: reframe
       POSTGRES_USER: reframe
       POSTGRES_PASSWORD: reframe
+    ports:
+      - "5432:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
@@ -36,10 +38,8 @@ services:
     networks:
       - app-network
 
-  # Frontend service (Next.js). Its Dockerfile still needs fixing, so it is
-  # opt-in for now: `docker compose --profile frontend up`
+  # Frontend service (Next.js)
   frontend:
-    profiles: ["frontend"]
     build:
       context: ./frontend
     ports:

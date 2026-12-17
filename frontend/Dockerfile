@@ -1,26 +1,29 @@
-FROM node:alpine AS builder
-
-# Declaring env
-ENV NODE_ENV production
-
-# Setting up the work directory
+# ---- Dependencies ----
+FROM node:24-alpine AS deps
 WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
 
-# Installing dependencies
-COPY ./package.json ./
-RUN npm install
-
-# Copying all the files in our project
+# ---- Build ----
+FROM node:24-alpine AS build
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-
-# Building our application
 RUN npm run build
 
-# Fetching the latest nginx image
-FROM nginx
+# ---- Runtime ----
+FROM node:24-alpine
+WORKDIR /app
+ENV NODE_ENV=production
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
-# Copying built assets from builder
-COPY --from=builder /app/build /usr/share/nginx/html
+# Standalone output holds the server and only the modules it needs;
+# public/ and .next/static have to be copied alongside it
+COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/.next/standalone ./
+COPY --from=build --chown=node:node /app/.next/static ./.next/static
 
-# Copying our nginx.conf
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+USER node
+EXPOSE 3000
+CMD ["node", "server.js"]
