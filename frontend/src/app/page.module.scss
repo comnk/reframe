@@ -48,17 +48,19 @@
   background: var(--surface);
 }
 
-.field:focus-within {
+.field:has(.input:focus-visible) {
   border-color: var(--accent);
   outline: 2px solid var(--accent);
+  outline-offset: -1px;
 }
 
 .input {
   flex: 1;
   min-width: 0;
   height: 56px;
-  padding: 0 16px;
+  padding: 0 4px 0 16px;
   border: 0;
+  text-overflow: ellipsis;
   outline: 0;
   background: transparent;
   color: inherit;
@@ -131,8 +133,17 @@
   overflow-wrap: anywhere;
 }
 
+.status[data-error] {
+  color: var(--foreground);
+}
+
 @media (max-width: 560px) {
   .row {
     flex-direction: column;
+  }
+
+  // two lines reserved so the centred page does not jump
+  .status {
+    min-height: 3em;
   }
 }

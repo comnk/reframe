@@ -22,6 +22,7 @@ type SpeechWindow = {
 };
 
 const MIN_TOPIC = 10;
+const MAX_TOPIC = 200;
 
 const voiceErrors: Record<string, string> = {
   "not-allowed":
@@ -61,7 +62,9 @@ export default function LearnForm() {
         e.results,
         (result) => result[0].transcript,
       ).join("");
-      setTopic([typed, spoken.trim()].filter(Boolean).join(" "));
+      const joined = [typed, spoken.trim()].filter(Boolean).join(" ");
+      // maxLength does not limit text set from code
+      setTopic(joined.slice(0, MAX_TOPIC));
     };
     r.onerror = (e) => {
       if (e.error !== "aborted") {
@@ -94,12 +97,16 @@ export default function LearnForm() {
           <input
             className={styles.input}
             value={topic}
-            onChange={(e) => setTopic(e.target.value)}
+            onChange={(e) => {
+              setTopic(e.target.value);
+              setError("");
+            }}
             placeholder={
               listening ? "Listening…" : "e.g. how neural networks learn"
             }
             aria-labelledby="greeting"
-            maxLength={200}
+            maxLength={MAX_TOPIC}
+            aria-describedby="topic-status"
             enterKeyHint="go"
           />
           <button
@@ -128,7 +135,12 @@ export default function LearnForm() {
           Start learning
         </button>
       </div>
-      <p className={styles.status} role="status">
+      <p
+        id="topic-status"
+        className={styles.status}
+        role="status"
+        data-error={error ? true : undefined}
+      >
         {error ||
           (listening
             ? "Listening. Press the microphone to stop."
