@@ -1,0 +1,62 @@
+package com.example.reframe.simulation;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.util.Optional;
+import java.util.UUID;
+
+import org.junit.jupiter.api.Test;
+
+import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
+import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
+
+class SimulationServiceTest {
+
+    private final SimulationRepository repository = mock(SimulationRepository.class);
+    private final SimulationService service = new SimulationService(repository);
+    private final CreateSimulationRequest request = new CreateSimulationRequest("New title", "New text",
+            SimulationType.DEBATE);
+
+    private Simulation stored(UUID id, SimulationStatus status) {
+        Simulation s = new Simulation();
+        s.setId(id);
+        s.setTitle("Old title");
+        s.setType(SimulationType.INTERVIEW);
+        s.setStatus(status);
+        when(repository.findById(id)).thenReturn(Optional.of(s));
+        return s;
+    }
+
+    @Test
+    void updateReplacesTheEditableFieldsAndKeepsTheStatus() {
+        UUID id = UUID.randomUUID();
+        stored(id, SimulationStatus.PAUSED);
+
+        Simulation updated = service.updateSimulation(id, request);
+
+        assertEquals("New title", updated.getTitle());
+        assertEquals("New text", updated.getDescription());
+        assertEquals(SimulationType.DEBATE, updated.getType());
+        assertEquals(SimulationStatus.PAUSED, updated.getStatus());
+    }
+
+    @Test
+    void aCompletedSimulationCannotBeUpdated() {
+        UUID id = UUID.randomUUID();
+        Simulation s = stored(id, SimulationStatus.COMPLETED);
+
+        assertThrows(SimulationNotEditableException.class, () -> service.updateSimulation(id, request));
+        assertEquals("Old title", s.getTitle());
+    }
+
+    @Test
+    void aMissingSimulationCannotBeUpdated() {
+        UUID id = UUID.randomUUID();
+        when(repository.findById(id)).thenReturn(Optional.empty());
+
+        assertThrows(SimulationNotFoundException.class, () -> service.updateSimulation(id, request));
+    }
+}

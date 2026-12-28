@@ -8,7 +8,12 @@
   font-size: 1.375rem;
   font-weight: 700;
   letter-spacing: 0.22em;
-  text-transform: uppercase;
+  
+  .headerText {
+    text-transform: uppercase;
+    text-decoration: none;
+    color: white;
+  }
 }
 
 .main {
@@ -176,12 +181,18 @@
   }
 }
 
+// A failed save reads as an error sentence, in the same place as the success line.
 .ready {
   display: flex;
   flex: 1;
   gap: 10px;
   align-items: baseline;
   min-width: 12em;
+
+  &[data-failed] {
+    color: var(--error);
+    font-weight: 500;
+  }
 
   b {
     flex: none;
@@ -211,17 +222,6 @@
     font-size: 1.25rem;
     line-height: 1.5;
   }
-}
-
-.skeleton {
-  grid-column: 1;
-  height: 520px;
-  margin-top: 65px;
-  background:
-    linear-gradient(var(--staff), var(--staff)) 0 0 / 100% 56px no-repeat,
-    linear-gradient(var(--staff), var(--staff)) 0 96px / 100% 150px no-repeat,
-    linear-gradient(var(--staff), var(--staff)) 0 286px / 100% 56px no-repeat;
-  opacity: 0.5;
 }
 
 @media (max-width: 1000px) {

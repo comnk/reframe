@@ -1,9 +1,9 @@
 "use client";
 
 import { SubmitEvent, useRef, useState } from "react";
-import styles from "./page.module.scss";
+import { createSimulation } from "../app/actions";
+import styles from "../app/page.module.scss";
 
-// What Verbal does in each role. Types the backend adds later simply have no note.
 const notes: Record<string, string> = {
   INTERVIEW: "Verbal plays the interviewer and follows up on your answers.",
   DEBATE:
@@ -13,17 +13,18 @@ const notes: Record<string, string> = {
   CUSTOM: "You describe the situation and the role Verbal plays.",
 };
 
+// shortcut: mirrors the backend SimulationType enum by hand, keep the two in sync
+const TYPES = ["INTERVIEW", "DEBATE", "PRESENTATION", "NEGOTIATION", "CUSTOM"];
+
 const label = (type: string) => type.charAt(0) + type.slice(1).toLowerCase();
 
-export default function CreateSimulationForm({
-  types,
-}: {
-  types: string[] | null;
-}) {
+export default function CreateSimulationForm() {
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
   const [type, setType] = useState("");
   const [submitted, setSubmitted] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState<{ name: string; type: string } | null>(
     null,
   );
@@ -34,14 +35,23 @@ export default function CreateSimulationForm({
   const typeError = !type && "Choose a simulation type.";
   const filled = [name.trim(), description.trim(), type].filter(Boolean).length;
 
-  function submit(e: SubmitEvent) {
+  async function submit(e: SubmitEvent) {
     e.preventDefault();
+    if (saving) return;
     setSubmitted(true);
     setReady(null);
+    setFailed(false);
     if (nameError) return nameRef.current?.focus();
     if (typeError) return typeRef.current?.focus();
-    // shortcut: nothing is saved yet, POST name, description and type to /api/simulations once it accepts a body
-    setReady({ name: name.trim(), type });
+    setSaving(true);
+    const saved = await createSimulation({
+      title: name.trim(),
+      description,
+      type,
+    });
+    setSaving(false);
+    if (saved) setReady({ name: name.trim(), type });
+    else setFailed(true);
   }
 
   return (
@@ -87,37 +97,39 @@ export default function CreateSimulationForm({
             ref={typeRef}
             value={type}
             onChange={(e) => setType(e.target.value)}
-            disabled={!types}
             aria-invalid={submitted && !!typeError}
             aria-describedby="type-error"
           >
-            <option value="">
-              {types ? "Choose a type" : "Types unavailable"}
-            </option>
-            {types?.map((t) => (
+            <option value="">Choose a type</option>
+            {TYPES.map((t) => (
               <option key={t} value={t}>
                 {label(t)}
               </option>
             ))}
           </select>
-          <p id="type-error" className={styles.error} role={types ? undefined : "alert"}>
-            {types
-              ? submitted && typeError
-              : "The simulation types could not be loaded. Reload the page to try again."}
+          <p id="type-error" className={styles.error}>
+            {submitted && typeError}
           </p>
         </div>
 
         <div className={styles.actions}>
-          <button type="submit" className={styles.submit} disabled={!types}>
-            Create simulation
+          <button
+            type="submit"
+            className={styles.submit}
+            disabled={saving}
+          >
+            {saving ? "Creating…" : "Create simulation"}
           </button>
-          <p className={styles.ready} role="status">
+          <p
+            className={styles.ready}
+            role="status"
+            data-failed={failed || undefined}
+          >
+            {failed && "The simulation could not be saved. Try again."}
             {ready && (
               <>
                 <b>{label(ready.type)}</b>
-                <span>
-                  Simulation &ldquo;{ready.name}&rdquo; is ready.
-                </span>
+                <span>Simulation &ldquo;{ready.name}&rdquo; is ready.</span>
               </>
             )}
           </p>

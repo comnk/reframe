@@ -14,7 +14,7 @@ public class SecurityConfig {
         return http
                 .csrf(csrf -> csrf.disable())
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/**", "/actuator/health").permitAll()
+                        .requestMatchers("/api/**", "/actuator/health", "/error").permitAll()
                         .anyRequest().authenticated())
                 .build();
     }

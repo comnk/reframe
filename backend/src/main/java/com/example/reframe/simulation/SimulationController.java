@@ -1,34 +1,50 @@
 package com.example.reframe.simulation;
 
+import java.util.List;
+import java.util.UUID;
+
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
 
 @RestController
 @RequestMapping("/api/simulations")
+@RequiredArgsConstructor
 public class SimulationController {
+
+    private final SimulationService simulationService;
+
     @GetMapping
-    public Simulation getSimulation() {
-        // Implement logic to retrieve the simulation status
-        return new Simulation();
+    public List<SimulationResponse> getSimulations() {
+        return simulationService.getSimulations().stream().map(SimulationResponse::from).toList();
     }
 
     @PostMapping
-    public Simulation createSimulation() {
-        // Implement logic to create a new simulation
-        return new Simulation();
-    }
-
-    @GetMapping("/types")
-    public SimulationType[] getSimulationTypes() {
-        return SimulationType.values();
+    public SimulationResponse createSimulation(@Valid @RequestBody CreateSimulationRequest request) {
+        return SimulationResponse.from(simulationService.createSimulation(request));
     }
 
     @GetMapping("/{id}")
-    public Simulation getSimulationById(@PathVariable String id) {
-        // Implement logic to retrieve a simulation by its ID
-        return new Simulation();
+    public SimulationResponse getSimulationById(@PathVariable UUID id) {
+        return SimulationResponse.from(simulationService.getSimulationById(id));
+    }
+
+    @PutMapping("/{id}")
+    public SimulationResponse updateSimulation(@PathVariable UUID id,
+            @Valid @RequestBody CreateSimulationRequest request) {
+        return SimulationResponse.from(simulationService.updateSimulation(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public void deleteSimulation(@PathVariable String id) {
+        // Implement logic to delete a simulation by its ID
     }
 }

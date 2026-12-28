@@ -1,0 +1,49 @@
+package com.example.reframe;
+
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+import com.example.reframe.simulation.SimulationType;
+import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
+import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
+
+// Every failure answers with an error status and body like {"errors": {"<field>": "<message>"}}.
+@RestControllerAdvice
+public class ApiExceptionHandler {
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, Map<String, String>> invalidFields(MethodArgumentNotValidException e) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        e.getFieldErrors().forEach(f -> errors.putIfAbsent(f.getField(), f.getDefaultMessage()));
+        return Map.of("errors", errors);
+    }
+
+    @ExceptionHandler(SimulationNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public Map<String, Map<String, String>> simulationNotFound(SimulationNotFoundException e) {
+        return Map.of("errors", Map.of("id", e.getMessage()));
+    }
+
+    @ExceptionHandler(SimulationNotEditableException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, Map<String, String>> simulationNotEditable(SimulationNotEditableException e) {
+        return Map.of("errors", Map.of("status", e.getMessage()));
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, Map<String, String>> unreadableBody(HttpMessageNotReadableException e) {
+        return Map.of("errors", Map.of("body",
+                "Send JSON with title, description and type (one of " + Arrays.toString(SimulationType.values())
+                        + ")."));
+    }
+}
