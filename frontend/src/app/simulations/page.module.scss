@@ -1,0 +1,176 @@
+.main {
+  max-width: 960px;
+  padding: 48px 72px 64px;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px 32px;
+  margin-bottom: 32px;
+}
+
+.title {
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.02em;
+}
+
+// Same button as Create simulation on the home page.
+.new {
+  padding: 18px 32px;
+  border: 2px solid var(--ink);
+  background: var(--mark);
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-decoration: none;
+  text-transform: uppercase;
+
+  &:hover {
+    background: var(--mark-hover);
+  }
+
+  &:active {
+    transform: translateY(1px);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--band);
+    outline-offset: 2px;
+  }
+}
+
+.list {
+  list-style: none;
+  border-top: 2px solid var(--ink);
+
+  li {
+    border-bottom: 1px solid var(--staff);
+  }
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 9rem minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 24px;
+  padding: 20px 8px;
+  color: inherit;
+  text-decoration: none;
+
+  &:hover {
+    background: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--band);
+    outline-offset: -3px;
+  }
+}
+
+// Marigold marks the type, as on the home page.
+.type {
+  justify-self: start;
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  background: var(--mark);
+  font-size: 0.9375rem;
+}
+
+.text {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 1.375rem;
+  font-weight: 700;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.preview {
+  display: -webkit-box;
+  max-width: 65ch;
+  overflow: hidden;
+  color: var(--muted);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+// State is told by border shape and words, not colour: solid, dashed, filled.
+.state {
+  padding: 2px 10px;
+  border: 2px solid var(--ink);
+  font-size: 0.875rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+
+  &[data-status="PAUSED"] {
+    border-style: dashed;
+  }
+
+  &[data-status="COMPLETED"] {
+    background: var(--ink);
+    color: var(--ground);
+  }
+}
+
+.message {
+  max-width: 48ch;
+  padding-top: 16px;
+  font-size: 1.25rem;
+  line-height: 1.5;
+
+  &[data-failed] {
+    color: var(--error);
+    font-weight: 500;
+  }
+}
+
+.skeleton {
+  height: 77px;
+  background: repeating-linear-gradient(
+    var(--staff) 0 1px,
+    transparent 1px 10px
+  );
+  opacity: 0.6;
+}
+
+@media (max-width: 1000px) {
+  .main {
+    padding: 40px 24px 64px;
+  }
+
+  .title {
+    font-size: 2.5rem;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+  }
+
+  .type {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .state {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .text {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}

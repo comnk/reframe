@@ -1,6 +1,6 @@
 package com.example.reframe.simulation;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import jakarta.persistence.*;
 import lombok.Getter;
@@ -29,17 +29,27 @@ public class Simulation {
     @Column(nullable = false)
     private SimulationType type;
 
-    private LocalDateTime createdAt;
-    private LocalDateTime updatedAt;
+    // shortcut: every simulation gets 8 turns, so add a default per type once the lengths are known.
+    @Column(nullable = false)
+    private int turnCount = 0;
+
+    @Column(nullable = false)
+    private int maxTurns = 8;
+
+    @Column(nullable = false, updatable = false)
+    private OffsetDateTime createdAt;
+
+    @Column(nullable = false)
+    private OffsetDateTime updatedAt;
 
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = OffsetDateTime.now();
         updatedAt = createdAt;
     }
 
     @PreUpdate
     protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
+        updatedAt = OffsetDateTime.now();
     }
 }

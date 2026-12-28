@@ -3,13 +3,14 @@ package com.example.reframe.simulation;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-import java.time.LocalDateTime;
+import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -43,8 +44,8 @@ class SimulationControllerTest {
                 saved.setDescription("Practice defending a distributed system architecture.");
                 saved.setType(SimulationType.INTERVIEW);
                 saved.setStatus(SimulationStatus.IN_PROGRESS);
-                saved.setCreatedAt(LocalDateTime.parse("2026-12-27T10:00:00"));
-                saved.setUpdatedAt(LocalDateTime.parse("2026-12-27T10:00:00"));
+                saved.setCreatedAt(OffsetDateTime.parse("2026-12-27T10:00:00Z"));
+                saved.setUpdatedAt(OffsetDateTime.parse("2026-12-27T10:00:00Z"));
                 when(service.createSimulation(any())).thenReturn(saved);
 
                 send("""
@@ -59,8 +60,8 @@ class SimulationControllerTest {
                                                 .value("Practice defending a distributed system architecture."))
                                 .andExpect(jsonPath("$.type").value("INTERVIEW"))
                                 .andExpect(jsonPath("$.status").value("IN_PROGRESS"))
-                                .andExpect(jsonPath("$.createdAt").value("2026-12-27T10:00:00"))
-                                .andExpect(jsonPath("$.updatedAt").value("2026-12-27T10:00:00"));
+                                .andExpect(jsonPath("$.createdAt").value("2026-12-27T10:00:00Z"))
+                                .andExpect(jsonPath("$.updatedAt").value("2026-12-27T10:00:00Z"));
         }
 
         private Simulation simulation(UUID id) {
@@ -69,9 +70,16 @@ class SimulationControllerTest {
                 s.setTitle("System Design Interview");
                 s.setType(SimulationType.INTERVIEW);
                 s.setStatus(SimulationStatus.IN_PROGRESS);
-                s.setCreatedAt(LocalDateTime.parse("2026-12-27T10:00:00"));
-                s.setUpdatedAt(LocalDateTime.parse("2026-12-27T10:00:00"));
+                s.setCreatedAt(OffsetDateTime.parse("2026-12-27T10:00:00Z"));
+                s.setUpdatedAt(OffsetDateTime.parse("2026-12-27T10:00:00Z"));
                 return s;
+        }
+
+        @Test
+        void aMalformedIdIs400InTheErrorShape() throws Exception {
+                mvc.perform(get("/api/simulations/abc"))
+                                .andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors.id").value("must be a valid UUID"));
         }
 
         @Test
@@ -182,5 +190,26 @@ class SimulationControllerTest {
                 send("not json")
                                 .andExpect(status().isBadRequest())
                                 .andExpect(jsonPath("$.errors.body").exists());
+        }
+
+        @Test
+        void deleteReturnsTheDeletedSimulation() throws Exception {
+                UUID id = UUID.randomUUID();
+                when(service.deleteSimulation(id)).thenReturn(simulation(id));
+
+                mvc.perform(delete("/api/simulations/" + id))
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(id.toString()))
+                                .andExpect(jsonPath("$.length()").value(7));
+        }
+
+        @Test
+        void deleteOfAMissingSimulationIs404() throws Exception {
+                UUID id = UUID.randomUUID();
+                when(service.deleteSimulation(id)).thenThrow(new SimulationNotFoundException(id));
+
+                mvc.perform(delete("/api/simulations/" + id))
+                                .andExpect(status().isNotFound())
+                                .andExpect(jsonPath("$.errors.id").exists());
         }
 }

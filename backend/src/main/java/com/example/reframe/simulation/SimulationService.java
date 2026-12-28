@@ -7,6 +7,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.example.reframe.simulation.exceptions.SimulationNotActiveException;
 import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
 import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
 
@@ -27,7 +28,6 @@ public class SimulationService {
         return simulations.save(simulation);
     }
 
-    // Replaces title, description and type; the status is never changed here.
     @Transactional
     public Simulation updateSimulation(UUID id, CreateSimulationRequest request) {
         Simulation simulation = getSimulationById(id);
@@ -37,6 +37,25 @@ public class SimulationService {
         simulation.setTitle(request.title());
         simulation.setDescription(request.description());
         simulation.setType(request.type());
+        return simulation;
+    }
+
+    @Transactional
+    public Simulation recordTurn(UUID id) {
+        Simulation simulation = getSimulationById(id);
+        if (simulation.getStatus() != SimulationStatus.IN_PROGRESS) {
+            throw new SimulationNotActiveException(id, simulation.getStatus());
+        }
+        simulation.setTurnCount(simulation.getTurnCount() + 1);
+        if (simulation.getTurnCount() >= simulation.getMaxTurns()) {
+            simulation.setStatus(SimulationStatus.COMPLETED);
+        }
+        return simulation;
+    }
+
+    public Simulation deleteSimulation(UUID id) {
+        Simulation simulation = getSimulationById(id);
+        simulations.delete(simulation);
         return simulation;
     }
 

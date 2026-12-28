@@ -181,7 +181,7 @@
   }
 }
 
-// A failed save reads as an error sentence, in the same place as the success line.
+// A failed save reads as an error sentence next to the button.
 .ready {
   display: flex;
   flex: 1;
@@ -192,13 +192,6 @@
   &[data-failed] {
     color: var(--error);
     font-weight: 500;
-  }
-
-  b {
-    flex: none;
-    padding: 2px 10px;
-    border: 2px solid var(--ink);
-    background: var(--mark);
   }
 }
 

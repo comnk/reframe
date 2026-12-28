@@ -10,8 +10,10 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import com.example.reframe.simulation.SimulationType;
+import com.example.reframe.simulation.exceptions.SimulationNotActiveException;
 import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
 import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
 
@@ -37,6 +39,18 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.CONFLICT)
     public Map<String, Map<String, String>> simulationNotEditable(SimulationNotEditableException e) {
         return Map.of("errors", Map.of("status", e.getMessage()));
+    }
+
+    @ExceptionHandler(SimulationNotActiveException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public Map<String, Map<String, String>> simulationNotActive(SimulationNotActiveException e) {
+        return Map.of("errors", Map.of("status", e.getMessage()));
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public Map<String, Map<String, String>> badParameter(MethodArgumentTypeMismatchException e) {
+        return Map.of("errors", Map.of(e.getName(), "must be a valid UUID"));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)

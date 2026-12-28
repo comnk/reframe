@@ -44,7 +44,7 @@ public class SimulationController {
     }
 
     @DeleteMapping("/{id}")
-    public void deleteSimulation(@PathVariable String id) {
-        // Implement logic to delete a simulation by its ID
+    public SimulationResponse deleteSimulation(@PathVariable UUID id) {
+        return SimulationResponse.from(simulationService.deleteSimulation(id));
     }
 }

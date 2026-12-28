@@ -25,9 +25,6 @@ export default function CreateSimulationForm() {
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  const [ready, setReady] = useState<{ name: string; type: string } | null>(
-    null,
-  );
   const nameRef = useRef<HTMLInputElement>(null);
   const typeRef = useRef<HTMLSelectElement>(null);
 
@@ -39,19 +36,14 @@ export default function CreateSimulationForm() {
     e.preventDefault();
     if (saving) return;
     setSubmitted(true);
-    setReady(null);
     setFailed(false);
     if (nameError) return nameRef.current?.focus();
     if (typeError) return typeRef.current?.focus();
     setSaving(true);
-    const saved = await createSimulation({
-      title: name.trim(),
-      description,
-      type,
-    });
+    // On success the action redirects, so this only continues when saving failed.
+    await createSimulation({ title: name.trim(), description, type });
     setSaving(false);
-    if (saved) setReady({ name: name.trim(), type });
-    else setFailed(true);
+    setFailed(true);
   }
 
   return (
@@ -126,12 +118,6 @@ export default function CreateSimulationForm() {
             data-failed={failed || undefined}
           >
             {failed && "The simulation could not be saved. Try again."}
-            {ready && (
-              <>
-                <b>{label(ready.type)}</b>
-                <span>Simulation &ldquo;{ready.name}&rdquo; is ready.</span>
-              </>
-            )}
           </p>
         </div>
       </form>
