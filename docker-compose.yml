@@ -32,6 +32,8 @@ services:
       SPRING_DATASOURCE_USERNAME: reframe
       SPRING_DATASOURCE_PASSWORD: reframe
       SPRING_PROFILES_ACTIVE: dev
+      # Put GEMINI_API_KEY in a .env file next to this one; without it the app starts but cannot generate.
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
     # Wait until Postgres accepts connections
     depends_on:
       db:

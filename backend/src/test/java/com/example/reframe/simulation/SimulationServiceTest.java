@@ -7,6 +7,7 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,7 +22,8 @@ class SimulationServiceTest {
     private final SimulationRepository repository = mock(SimulationRepository.class);
     private final SimulationService service = new SimulationService(repository);
     private final CreateSimulationRequest request = new CreateSimulationRequest("New title", "New text",
-            SimulationType.DEBATE);
+            SimulationType.DEBATE, "Skeptic", "Engineer", "Defend the plan", Difficulty.HARD, "Pushes back",
+            List.of("Clear answers"));
 
     private Simulation stored(UUID id, SimulationStatus status) {
         Simulation s = new Simulation();
@@ -43,6 +45,9 @@ class SimulationServiceTest {
         assertEquals("New title", updated.getTitle());
         assertEquals("New text", updated.getDescription());
         assertEquals(SimulationType.DEBATE, updated.getType());
+        assertEquals("Skeptic", updated.getAiRole());
+        assertEquals(Difficulty.HARD, updated.getDifficulty());
+        assertEquals(List.of("Clear answers"), updated.getEvaluationCriteria());
         assertEquals(SimulationStatus.PAUSED, updated.getStatus());
     }
 

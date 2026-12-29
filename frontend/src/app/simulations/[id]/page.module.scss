@@ -33,6 +33,19 @@
   }
 }
 
+.main section {
+  margin-top: 32px;
+}
+
+.criteria {
+  display: grid;
+  gap: 8px;
+  padding-left: 1.25rem;
+  font-size: 1.1875rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
 .heading {
   margin-bottom: 12px;
   font-size: 0.875rem;

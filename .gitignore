@@ -1,2 +1,8 @@
 .claude/
 .agents/
+# Local secrets, such as GEMINI_API_KEY for docker compose
+.env
+
+.impeccable/
+
+skills-lock.json

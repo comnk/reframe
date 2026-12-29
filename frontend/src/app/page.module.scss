@@ -74,11 +74,23 @@
   }
 }
 
+// The first field when no staff sits above it.
+.first {
+  margin-top: 28px;
+}
+
+// A fieldset used as a field, such as the criteria list.
+fieldset.field {
+  border: 0;
+  min-width: 0;
+}
+
 .field {
   position: relative;
   padding-bottom: 38px;
 
-  label {
+  label,
+  legend {
     display: block;
     margin-bottom: 8px;
     font-size: 0.875rem;
@@ -102,7 +114,7 @@
   }
 
   textarea {
-    min-height: 130px;
+    min-height: 96px;
     resize: vertical;
   }
 
@@ -195,6 +207,110 @@
   }
 }
 
+.secondary {
+  padding: 12px 20px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--surface);
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--band);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    border-style: dashed;
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+.criteria {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+}
+
+// The model gives no real progress, so the bar only shows that work is going on.
+.progress {
+  margin-top: 28px;
+
+  [role="progressbar"] {
+    position: relative;
+    height: 10px;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    background: var(--surface);
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 30%;
+      background: var(--band);
+      animation: sweep 1.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+    }
+  }
+
+  p {
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 1rem;
+  }
+}
+
+@keyframes sweep {
+  from {
+    transform: translateX(-100%);
+  }
+
+  to {
+    transform: translateX(340%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .progress [role="progressbar"]::before {
+    width: 100%;
+    animation: none;
+    opacity: 0.35;
+  }
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  margin-top: 24px;
+  padding: 16px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+
+  p {
+    flex: 1 1 100%;
+    font-weight: 500;
+  }
+}
+
 .note {
   grid-column: 2;
   grid-row: 1 / span 2;
@@ -214,6 +330,12 @@
     max-width: 34ch;
     font-size: 1.25rem;
     line-height: 1.5;
+  }
+
+  .disclosure {
+    margin-top: 18px;
+    color: var(--muted);
+    font-size: 1rem;
   }
 }
 

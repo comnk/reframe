@@ -1,7 +1,13 @@
 package com.example.reframe.simulation;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
+
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -28,6 +34,25 @@ public class Simulation {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private SimulationType type;
+
+    @Column(columnDefinition = "TEXT")
+    private String aiRole;
+
+    @Column(columnDefinition = "TEXT")
+    private String userRole;
+
+    @Column(columnDefinition = "TEXT")
+    private String objective;
+
+    @Enumerated(EnumType.STRING)
+    private Difficulty difficulty;
+
+    @Column(columnDefinition = "TEXT")
+    private String aiBehavior;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb", nullable = false)
+    private List<String> evaluationCriteria = new ArrayList<>();
 
     // shortcut: every simulation gets 8 turns, so add a default per type once the lengths are known.
     @Column(nullable = false)

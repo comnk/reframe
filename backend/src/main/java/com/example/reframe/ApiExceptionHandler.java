@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -12,12 +13,13 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
+import com.example.reframe.simulation.Difficulty;
 import com.example.reframe.simulation.SimulationType;
+import com.example.reframe.simulation.exceptions.GenerationException;
 import com.example.reframe.simulation.exceptions.SimulationNotActiveException;
 import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
 import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
 
-// Every failure answers with an error status and body like {"errors": {"<field>": "<message>"}}.
 @RestControllerAdvice
 public class ApiExceptionHandler {
 
@@ -41,6 +43,15 @@ public class ApiExceptionHandler {
         return Map.of("errors", Map.of("status", e.getMessage()));
     }
 
+    @ExceptionHandler(GenerationException.class)
+    public ResponseEntity<Map<String, Map<String, String>>> generationFailed(GenerationException e) {
+        ResponseEntity.BodyBuilder response = ResponseEntity.status(e.getStatus());
+        if (e.getRetryAfterSeconds() != null) {
+            response.header("Retry-After", String.valueOf(e.getRetryAfterSeconds()));
+        }
+        return response.body(Map.of("errors", Map.of("generate", e.getMessage())));
+    }
+
     @ExceptionHandler(SimulationNotActiveException.class)
     @ResponseStatus(HttpStatus.CONFLICT)
     public Map<String, Map<String, String>> simulationNotActive(SimulationNotActiveException e) {
@@ -57,7 +68,8 @@ public class ApiExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public Map<String, Map<String, String>> unreadableBody(HttpMessageNotReadableException e) {
         return Map.of("errors", Map.of("body",
-                "Send JSON with title, description and type (one of " + Arrays.toString(SimulationType.values())
-                        + ")."));
+                "Send valid JSON. type is one of " + Arrays.toString(SimulationType.values())
+                        + " and difficulty is one of "
+                        + Arrays.toString(Difficulty.values()) + "."));
     }
 }

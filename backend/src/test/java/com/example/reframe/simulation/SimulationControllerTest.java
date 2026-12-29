@@ -20,6 +20,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 import com.example.reframe.ApiExceptionHandler;
+import com.example.reframe.simulation.exceptions.GenerationException;
 import com.example.reframe.simulation.exceptions.SimulationNotEditableException;
 import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
 
@@ -27,8 +28,9 @@ import com.example.reframe.simulation.exceptions.SimulationNotFoundException;
 class SimulationControllerTest {
 
         private final SimulationService service = mock(SimulationService.class);
+        private final SimulationGenerator generator = mock(SimulationGenerator.class);
         private final MockMvc mvc = MockMvcBuilders
-                        .standaloneSetup(new SimulationController(service))
+                        .standaloneSetup(new SimulationController(service, generator))
                         .setControllerAdvice(new ApiExceptionHandler())
                         .build();
 
@@ -37,7 +39,7 @@ class SimulationControllerTest {
         }
 
         @Test
-        void validRequestReturnsExactlyTheSevenResponseFields() throws Exception {
+        void validRequestReturnsExactlyTheThirteenResponseFields() throws Exception {
                 Simulation saved = new Simulation();
                 saved.setId(UUID.fromString("550e8400-e29b-41d4-a716-446655440000"));
                 saved.setTitle("System Design Interview");
@@ -53,7 +55,7 @@ class SimulationControllerTest {
                                  "description": "Practice defending a distributed system architecture.",
                                  "type": "INTERVIEW"}""")
                                 .andExpect(status().isOk())
-                                .andExpect(jsonPath("$.length()").value(7))
+                                .andExpect(jsonPath("$.length()").value(13))
                                 .andExpect(jsonPath("$.id").value("550e8400-e29b-41d4-a716-446655440000"))
                                 .andExpect(jsonPath("$.title").value("System Design Interview"))
                                 .andExpect(jsonPath("$.description")
@@ -90,7 +92,7 @@ class SimulationControllerTest {
                 mvc.perform(get("/api/simulations/" + id))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(id.toString()))
-                                .andExpect(jsonPath("$.length()").value(7));
+                                .andExpect(jsonPath("$.length()").value(13));
         }
 
         @Test
@@ -125,7 +127,7 @@ class SimulationControllerTest {
                 update(id, "{\"title\": \"System Design Interview\", \"type\": \"INTERVIEW\"}")
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(id.toString()))
-                                .andExpect(jsonPath("$.length()").value(7));
+                                .andExpect(jsonPath("$.length()").value(13));
         }
 
         @Test
@@ -200,7 +202,7 @@ class SimulationControllerTest {
                 mvc.perform(delete("/api/simulations/" + id))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(id.toString()))
-                                .andExpect(jsonPath("$.length()").value(7));
+                                .andExpect(jsonPath("$.length()").value(13));
         }
 
         @Test
@@ -211,5 +213,57 @@ class SimulationControllerTest {
                 mvc.perform(delete("/api/simulations/" + id))
                                 .andExpect(status().isNotFound())
                                 .andExpect(jsonPath("$.errors.id").exists());
+        }
+
+        private org.springframework.test.web.servlet.ResultActions generate(String json) throws Exception {
+                return mvc.perform(post("/api/simulations/generate").contentType(MediaType.APPLICATION_JSON)
+                                .header("X-Forwarded-For", "203.0.113.7, 10.0.0.1").content(json));
+        }
+
+        @Test
+        void generateReturnsTheConfigurationAndUsesTheForwardedClient() throws Exception {
+                when(generator.generate("Defend a decision", "203.0.113.7")).thenReturn(new GeneratedConfiguration(
+                                "Defend a decision", "A scenario.", SimulationType.INTERVIEW, "Skeptic", "Candidate",
+                                "Defend it", Difficulty.HARD, "Pushes back", List.of("Clear reasoning")));
+
+                generate("{\"prompt\": \"  Defend a decision  \"}")
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.title").value("Defend a decision"))
+                                .andExpect(jsonPath("$.type").value("INTERVIEW"))
+                                .andExpect(jsonPath("$.difficulty").value("HARD"))
+                                .andExpect(jsonPath("$.evaluationCriteria[0]").value("Clear reasoning"));
+        }
+
+        @Test
+        void aBlankOrMissingPromptIs400() throws Exception {
+                generate("{\"prompt\": \"   \"}").andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors.prompt").exists());
+                generate("{}").andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.prompt").exists());
+        }
+
+        @Test
+        void aPromptOver2000CharactersIs400() throws Exception {
+                generate("{\"prompt\": \"" + "a".repeat(2001) + "\"}").andExpect(status().isBadRequest())
+                                .andExpect(jsonPath("$.errors.prompt").exists());
+        }
+
+        @Test
+        void aModelFailureIs502() throws Exception {
+                when(generator.generate(any(), any())).thenThrow(new GenerationException(
+                                org.springframework.http.HttpStatus.BAD_GATEWAY, "could not generate", null));
+
+                generate("{\"prompt\": \"x\"}").andExpect(status().isBadGateway())
+                                .andExpect(jsonPath("$.errors.generate").value("could not generate"));
+        }
+
+        @Test
+        void aRateLimitIs429WithRetryAfter() throws Exception {
+                when(generator.generate(any(), any())).thenThrow(new GenerationException(
+                                org.springframework.http.HttpStatus.TOO_MANY_REQUESTS, "slow down", 42L));
+
+                generate("{\"prompt\": \"x\"}").andExpect(status().isTooManyRequests())
+                                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.header()
+                                                .string("Retry-After", "42"))
+                                .andExpect(jsonPath("$.errors.generate").value("slow down"));
         }
 }

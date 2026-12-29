@@ -1,5 +1,6 @@
 package com.example.reframe.simulation;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -21,9 +22,7 @@ public class SimulationService {
 
     public Simulation createSimulation(CreateSimulationRequest request) {
         Simulation simulation = new Simulation();
-        simulation.setTitle(request.title());
-        simulation.setDescription(request.description());
-        simulation.setType(request.type());
+        apply(simulation, request);
         simulation.setStatus(SimulationStatus.IN_PROGRESS);
         return simulations.save(simulation);
     }
@@ -34,10 +33,21 @@ public class SimulationService {
         if (simulation.getStatus() == SimulationStatus.COMPLETED) {
             throw new SimulationNotEditableException(id, simulation.getStatus());
         }
+        apply(simulation, request);
+        return simulation;
+    }
+
+    private void apply(Simulation simulation, CreateSimulationRequest request) {
         simulation.setTitle(request.title());
         simulation.setDescription(request.description());
         simulation.setType(request.type());
-        return simulation;
+        simulation.setAiRole(request.aiRole());
+        simulation.setUserRole(request.userRole());
+        simulation.setObjective(request.objective());
+        simulation.setDifficulty(request.difficulty());
+        simulation.setAiBehavior(request.aiBehavior());
+        simulation.setEvaluationCriteria(
+                request.evaluationCriteria() == null ? new ArrayList<>() : new ArrayList<>(request.evaluationCriteria()));
     }
 
     @Transactional
