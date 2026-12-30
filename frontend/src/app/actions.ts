@@ -49,8 +49,32 @@ export async function generateConfiguration(prompt: string): Promise<Generated> 
   }
 }
 
+const FIELD_NAMES: Record<string, string> = {
+  title: "Simulation name",
+  description: "Description",
+  type: "Simulation type",
+  aiRole: "AI role",
+  userRole: "Your role",
+  objective: "Objective",
+  difficulty: "Difficulty",
+  aiBehavior: "AI behavior",
+  evaluationCriteria: "Evaluation criteria",
+};
+
+const SAVE_ERROR = "The simulation could not be saved. Try again.";
+
+// The backend answers {"errors": {"title": "must not be blank"}}; turn the first entry into a sentence.
+function saveMessage(errors: Record<string, string> | undefined): string {
+  const [field, message] = Object.entries(errors ?? {})[0] ?? [];
+  if (!message) return SAVE_ERROR;
+  const name = FIELD_NAMES[field.replace(/\[\d+\]$/, "")];
+  return name ? `${name}: ${message}.` : `${message}`;
+}
+
 // On success it redirects to the new simulation; it only returns when saving failed.
-export async function createSimulation(simulation: Configuration): Promise<false> {
+export async function createSimulation(
+  simulation: Configuration,
+): Promise<{ error: string }> {
   let id: string;
   try {
     const res = await fetch(`${backend}/api/simulations`, {
@@ -59,10 +83,13 @@ export async function createSimulation(simulation: Configuration): Promise<false
       body: JSON.stringify(simulation),
       cache: "no-store",
     });
-    if (!res.ok) return false;
+    if (!res.ok) {
+      const body = await res.json().catch(() => null);
+      return { error: saveMessage(body?.errors) };
+    }
     id = (await res.json()).id;
   } catch {
-    return false;
+    return { error: SAVE_ERROR };
   }
   redirect(`/simulations/${id}`);
 }

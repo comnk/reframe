@@ -12,12 +12,15 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.http.HttpStatus;
 
 import com.example.reframe.simulation.exceptions.GenerationException;
+import com.google.genai.errors.ClientException;
+import com.google.genai.errors.ServerException;
 
 import jakarta.validation.Validation;
 
@@ -105,5 +108,70 @@ class SimulationGeneratorTest {
 
         assertEquals(HttpStatus.TOO_MANY_REQUESTS, busy.getStatus());
         assertEquals("first", first.get(2, TimeUnit.SECONDS).title());
+    }
+
+    @Test
+    void aTimedOutCallKeepsItsSlotUntilItReallyEnds() throws Exception {
+        CountDownLatch release = new CountDownLatch(1);
+        AtomicInteger running = new AtomicInteger();
+        AtomicInteger peak = new AtomicInteger();
+        model().thenAnswer(i -> {
+            peak.accumulateAndGet(running.incrementAndGet(), Math::max);
+            try {
+                release.await();
+            } finally {
+                running.decrementAndGet();
+            }
+            return config("done");
+        });
+        SimulationGenerator g = generator(1, Duration.ofMillis(50), Duration.ofMillis(100));
+
+        assertEquals(HttpStatus.GATEWAY_TIMEOUT, failure(g).getStatus());
+        // The first call is still running, so the only slot is still taken.
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, failure(g).getStatus());
+        assertEquals(1, peak.get());
+
+        release.countDown();
+        long until = System.currentTimeMillis() + 2000;
+        GeneratedConfiguration result = null;
+        while (result == null && System.currentTimeMillis() < until) {
+            try {
+                result = g.generate("p", "client");
+            } catch (GenerationException busy) {
+                Thread.sleep(20);
+            }
+        }
+        assertEquals("done", result.title());
+    }
+
+    @Test
+    void googleOverloadIsAServiceUnavailableWithRetryAfter() {
+        model().thenThrow(new ServerException(503, "UNAVAILABLE", "This model is currently experiencing high demand."));
+
+        GenerationException e = failure(generator());
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, e.getStatus());
+        assertEquals("Gemini is busy right now. Try again in a moment.", e.getMessage());
+        assertEquals(5L, e.getRetryAfterSeconds());
+    }
+
+    @Test
+    void googleQuotaIsATooManyRequestsWithRetryAfter() {
+        model().thenThrow(new ClientException(429, "RESOURCE_EXHAUSTED", "Quota exceeded."));
+
+        GenerationException e = failure(generator());
+
+        assertEquals(HttpStatus.TOO_MANY_REQUESTS, e.getStatus());
+        assertEquals(60L, e.getRetryAfterSeconds());
+    }
+
+    @Test
+    void otherGoogleErrorsKeepTheGenericMessage() {
+        model().thenThrow(new ClientException(402, "FAILED_PRECONDITION", "Prepayment credits are depleted."));
+
+        GenerationException e = failure(generator());
+
+        assertEquals(HttpStatus.BAD_GATEWAY, e.getStatus());
+        assertEquals("The simulation could not be generated. Try again.", e.getMessage());
     }
 }

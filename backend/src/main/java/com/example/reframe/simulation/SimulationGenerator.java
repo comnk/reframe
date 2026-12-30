@@ -9,6 +9,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicLong;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -20,6 +21,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import com.example.reframe.simulation.exceptions.GenerationException;
+import com.google.genai.errors.ApiException;
 
 import jakarta.validation.Validator;
 
@@ -83,22 +85,48 @@ public class SimulationGenerator {
             throw failed();
         }
 
-        // The slot is freed when the call really ends, so a timed-out call still counts against the cap.
-        CompletableFuture<GeneratedConfiguration> call = CompletableFuture.supplyAsync(
-                () -> chat.prompt().system(SYSTEM).user(prompt).call().entity(GeneratedConfiguration.class), executor);
-        call.whenComplete((r, e) -> slots.release());
+        // The slot is freed when the Google call really ends, not when we stop waiting,
+        // so a timed-out call that is
+        // still running keeps counting against the cap. The log line shows how long
+        // such calls linger.
+        AtomicLong timedOutAt = new AtomicLong();
+        CompletableFuture<GeneratedConfiguration> call;
+        try {
+            call = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return chat.prompt().system(SYSTEM).user(prompt).call().entity(GeneratedConfiguration.class);
+                } finally {
+                    slots.release();
+                    long at = timedOutAt.get();
+                    if (at != 0) {
+                        log.info("A generation call that had timed out ended {} ms later",
+                                (System.nanoTime() - at) / 1_000_000);
+                    }
+                }
+            }, executor);
+        } catch (RuntimeException e) {
+            slots.release();
+            throw e;
+        }
 
         GeneratedConfiguration result;
         try {
             result = call.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
         } catch (TimeoutException e) {
-            call.cancel(true);
+            timedOutAt.set(System.nanoTime());
             throw new GenerationException(HttpStatus.GATEWAY_TIMEOUT,
                     "Generating the simulation took too long. Try again.", null);
         } catch (ExecutionException e) {
-            // Log the type and message only, never the request.
             Throwable cause = NestedExceptionUtils.getMostSpecificCause(e.getCause());
             log.warn("Generation failed: {}: {}", cause.getClass().getSimpleName(), cause.getMessage());
+            if (cause instanceof ApiException api && api.code() == 503) {
+                throw new GenerationException(HttpStatus.SERVICE_UNAVAILABLE,
+                        "Gemini is busy right now. Try again in a moment.", 5L);
+            }
+            if (cause instanceof ApiException api && api.code() == 429) {
+                throw new GenerationException(HttpStatus.TOO_MANY_REQUESTS,
+                        "The Gemini request limit was reached. Try again in a minute.", 60L);
+            }
             throw failed();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

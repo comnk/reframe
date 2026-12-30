@@ -1,6 +1,6 @@
 "use client";
 
-import { SubmitEvent, useEffectEvent, useRef, useState } from "react";
+import { SubmitEvent, useEffect, useRef, useState } from "react";
 import {
   Configuration,
   createSimulation,
@@ -40,7 +40,7 @@ export default function CreateSimulationForm() {
   const [askReplace, setAskReplace] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [saveError, setSaveError] = useState("");
 
   const promptRef = useRef<HTMLTextAreaElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
@@ -49,25 +49,25 @@ export default function CreateSimulationForm() {
   const addedRef = useRef(false);
 
   // Counts the wait after a 429 down to zero, which re-enables the Generate button.
-  useEffectEvent(() => {
+  // generate() sets `now` just before `waitUntil`, so the first tick needs no setState here.
+  useEffect(() => {
     if (waitUntil <= Date.now()) return;
-    setNow(Date.now());
     const timer = setInterval(() => {
       setNow(Date.now());
       if (Date.now() >= waitUntil) clearInterval(timer);
     }, 500);
     return () => clearInterval(timer);
-  });
+  }, [waitUntil]);
   const waitLeft = Math.max(0, Math.ceil((waitUntil - now) / 1000));
 
   // Focus the new criterion after Add.
-  useEffectEvent(() => {
+  useEffect(() => {
     if (!addedRef.current) return;
     addedRef.current = false;
     Array.from(criteriaRef.current?.querySelectorAll("input") ?? [])
       .at(-1)
       ?.focus();
-  });
+  }, [config?.evaluationCriteria.length]);
 
   const promptError =
     !prompt.trim() && "Describe the conversation you want to practice.";
@@ -90,7 +90,7 @@ export default function CreateSimulationForm() {
       setConfig(result.config);
       setGenerated(JSON.stringify(result.config));
       setSubmitted(false);
-      setFailed(false);
+      setSaveError("");
       setStep("review");
       return;
     }
@@ -117,20 +117,20 @@ export default function CreateSimulationForm() {
     e.preventDefault();
     if (saving || !config) return;
     setSubmitted(true);
-    setFailed(false);
+    setSaveError("");
     if (nameError) return nameRef.current?.focus();
     if (typeError) return typeRef.current?.focus();
     if (criteriaError)
       return criteriaRef.current?.querySelector("input")?.focus();
     setSaving(true);
     // On success the action redirects, so this only continues when saving failed.
-    await createSimulation({
+    const result = await createSimulation({
       ...config,
       title: config.title.trim(),
       evaluationCriteria: config.evaluationCriteria.map((c) => c.trim()),
     });
     setSaving(false);
-    setFailed(true);
+    setSaveError(result.error);
   }
 
   if (step === "prompt") {
@@ -417,10 +417,9 @@ export default function CreateSimulationForm() {
           <p
             className={styles.ready}
             role="status"
-            data-failed={failed || generateError || undefined}
+            data-failed={saveError || generateError || undefined}
           >
-            {failed && "The simulation could not be saved. Try again."}
-            {!failed && generateError}
+            {saveError || generateError}
           </p>
         </div>
 
